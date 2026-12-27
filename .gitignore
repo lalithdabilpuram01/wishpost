@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vercel/
+.env*
+.taste-skill/
+.DS_Store
+
+*.zip
+
+.wishpost/

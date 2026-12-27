@@ -1,0 +1,13 @@
+.taste-skill
+node_modules
+dist
+tests
+.DS_Store
+.env*
+README.md
+pictures
+
+*.zip
+
+.wishpost
+QA.md
