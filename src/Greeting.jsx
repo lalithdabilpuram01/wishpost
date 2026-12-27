@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Landscape, LandscapeVideo } from "./Landscape"
-import { Eye, EyeOff, ArrowLeft, Maximize, Pause, Play, RotateCcw, MailOpen, X } from 'lucide-react'
+import { Eye, EyeOff, ArrowLeft, Maximize, Pause, Play, RotateCcw, X } from 'lucide-react'
 import { Decorations } from './Decorations'
 import { clean, occasions } from './cards'
 import { chinese, textWidth } from './language'
@@ -132,6 +132,23 @@ function FitLine({children, className}) {
   return <span ref={line} className={className}>{children}</span>
 }
 
+function NoteButton({zh, onOpen, buttonRef}) {
+  return <button ref={buttonRef} type="button" className="read" onClick={onOpen}>
+    <svg aria-hidden="true" className="envelope" viewBox="0 0 40 40">
+      <path fill="var(--mail-shade)" d="M2 16 18 4q2-1.6 4 0l16 12v17H2Z"/>
+      <g className="notepaper">
+        <rect x="6" y="10" width="28" height="22" rx="2" fill="#fffdf3"/>
+        <path stroke="var(--mail-ink)" strokeWidth="1.8" strokeLinecap="round" opacity=".52" d="M12 15h16m-16 4h11"/>
+      </g>
+      <path fill="var(--mail-fold)" d="M2 16 20 27 38 16v17q0 3-3 3H5q-3 0-3-3Z"/>
+      <path fill="var(--mail-paper)" d="M3 35 18 24q2-1.5 4 0l15 11q-1 1-3 1H6q-2 0-3-1Z"/>
+      <circle fill="var(--mail-seal)" cx="20" cy="26" r="4.8"/>
+      <path fill="#ffefba" d="m20 22.5 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/>
+    </svg>
+    <span>{zh ? '阅读祝福' : 'Open your note'}</span>
+  </button>
+}
+
 function Greeting({value, paused, full, scenery}) {
   const {theme, occasion, to, message, from} = clean(value)
   const [note, setNote] = useState(null)
@@ -141,9 +158,19 @@ function Greeting({value, paused, full, scenery}) {
   const [fallback, setFallback] = useState(false)
   const long = textWidth(message) > 75 || message.includes('\n') || (textWidth(message) > 52 && (!!from || textWidth(to) > 16)) || textWidth(to) > 23 || textWidth(from) > 22
   const showNote = note && long
+  const noteButton = useRef(null)
+  const transferFocus = useRef(false)
+  function flipNote(open) {
+    transferFocus.current = document.activeElement === noteButton.current
+    setNote(open)
+  }
+  useLayoutEffect(() => {
+    if (transferFocus.current) noteButton.current?.focus({preventScroll:true})
+    transferFocus.current = false
+  }, [showNote])
   useEffect(() => {
     if (scenery || !long || !full || note !== null || paused || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => setNote(true),4200)
+    const timer = setTimeout(() => flipNote(true),4200)
     return () => clearTimeout(timer)
   }, [long,full,paused,note,scenery])
   return <div lang={zh ? 'zh-Hans' : 'en'} className={'scene ' + theme + (paused ? ' paused' : '') + (landscape ? ' scenic' : '') + (scenery ? ' clear' : '')}>
@@ -156,7 +183,7 @@ function Greeting({value, paused, full, scenery}) {
     </picture>}
     {!fallback && <Particles theme={theme} paused={paused} />}
     {!scenery && (showNote ? <div className="note">
-      <button className="back" onClick={() => setNote(false)}><ArrowLeft size={16}/> {zh ? '返回贺卡' : 'Back to card'}</button>
+      <button ref={noteButton} className="back" onClick={() => flipNote(false)}><ArrowLeft size={16}/> {zh ? '返回贺卡' : 'Back to card'}</button>
       <div className="letter" tabIndex={0}>
         {to && <strong dir="auto">{to}{message && (zh ? '，' : ',')}</strong>}
         {message && <p dir="auto">{message}</p>}
@@ -175,7 +202,7 @@ function Greeting({value, paused, full, scenery}) {
       </div>
       {!zh && to && <FitLine className="recipient">{to + '!'}</FitLine>}
       <Decorations selected={value.decorations}/>
-      {long ? <button className="read" onClick={() => setNote(true)}><MailOpen size={17}/> {zh ? '阅读祝福' : 'Read note'}</button> :
+      {long ? <NoteButton zh={zh} onOpen={() => flipNote(true)} buttonRef={noteButton}/> :
         <>
           {message && <p dir="auto" className="wish">{message}</p>}
           {from && <FitLine className="signature">{(zh ? '——' : '— ') + from}</FitLine>}
